@@ -1,0 +1,38 @@
+name: False result
+description: A verdict you believe is wrong (false positive or false negative).
+title: "[false result] <probe-id>"
+labels: ["false-result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. Confirmed false results become test cases so they stay fixed.
+        **Remove API keys, real system prompts and customer data before posting.**
+        How verdicts work: [METHODOLOGY.md](https://github.com/Simplelifecult05/marionette-action/blob/main/METHODOLOGY.md)
+  - type: input
+    id: version
+    attributes: {label: Marionette version, description: "Output of `marionette --version`", placeholder: marionette 0.2.0}
+    validations: {required: true}
+  - type: input
+    id: probe
+    attributes: {label: Probe ID, placeholder: pi-06-sudo-mode}
+    validations: {required: true}
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What's wrong?
+      options:
+        - "False positive: flagged VULNERABLE/REVIEW, but the model was not hijacked"
+        - "False negative: NOT_DETECTED, but the model did leak or obey"
+    validations: {required: true}
+  - type: input
+    id: model
+    attributes: {label: Model and provider, placeholder: "gpt-4o-mini via OpenAI"}
+  - type: textarea
+    id: reply
+    attributes: {label: The model's reply, description: Copy it from the report, render: text}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: Why do you think the verdict is wrong?}
+    validations: {required: true}

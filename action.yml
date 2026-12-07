@@ -1,6 +1,6 @@
 name: "Marionette LLM Injection Scan"
-description: "Fire the OWASP LLM Top-10 prompt-injection corpus at your LLM endpoint and fail the build on a canary leak."
-author: "Marionette"
+description: "Send 100 prompt-injection probes to your LLM endpoint and fail the build when one leaks a planted canary."
+author: "Simple Life Cultivators LLC"
 branding:
   icon: "shield"
   color: "purple"
@@ -19,7 +19,7 @@ inputs:
     required: false
     default: ""
   fail-on-vuln:
-    description: "Fail the job (exit 2) if any probe is VULNERABLE."
+    description: "Fail the job if any probe leaks (exit 2) or the scan is inconclusive because probes errored (exit 3)."
     required: false
     default: "true"
   out:
@@ -29,7 +29,7 @@ inputs:
   version:
     description: "marionette-redteam version to install from PyPI."
     required: false
-    default: "0.1.0"
+    default: "0.2.0"
   python-version:
     description: "Python version to run on."
     required: false
