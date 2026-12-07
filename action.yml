@@ -1,0 +1,91 @@
+name: "Marionette LLM Injection Scan"
+description: "Fire the OWASP LLM Top-10 prompt-injection corpus at your LLM endpoint and fail the build on a canary leak."
+author: "Marionette"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  config:
+    description: "Path to the Marionette JSON config (mode/base_url/model/...). Required unless self-test is true."
+    required: false
+    default: ""
+  self-test:
+    description: "Run the offline self-test against a deliberately leaky echo target (no API key). Never fails the build."
+    required: false
+    default: "false"
+  only:
+    description: "Comma-separated probe categories to run (default: all)."
+    required: false
+    default: ""
+  fail-on-vuln:
+    description: "Fail the job (exit 2) if any probe is VULNERABLE."
+    required: false
+    default: "true"
+  out:
+    description: "Output file stem for the report."
+    required: false
+    default: "marionette-report"
+  version:
+    description: "marionette-redteam version to install from PyPI."
+    required: false
+    default: "0.1.0"
+  python-version:
+    description: "Python version to run on."
+    required: false
+    default: "3.12"
+  upload-artifact:
+    description: "Upload the HTML/MD/JSON report as a build artifact."
+    required: false
+    default: "true"
+
+outputs:
+  report:
+    description: "Path to the generated HTML report."
+    value: "${{ inputs.out }}.html"
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "${{ inputs.python-version }}"
+
+    - name: Install Marionette
+      shell: bash
+      env:
+        MARIONETTE_VERSION: "${{ inputs.version }}"
+      run: pip install --disable-pip-version-check "marionette-redteam==${MARIONETTE_VERSION}"
+
+    - name: Run scan
+      shell: bash
+      env:
+        IN_CONFIG: "${{ inputs.config }}"
+        IN_SELFTEST: "${{ inputs.self-test }}"
+        IN_ONLY: "${{ inputs.only }}"
+        IN_FAIL: "${{ inputs.fail-on-vuln }}"
+        IN_OUT: "${{ inputs.out }}"
+      run: |
+        if [ "$IN_SELFTEST" = "true" ]; then
+          ARGS=(self-test --out "$IN_OUT")
+        else
+          if [ -z "$IN_CONFIG" ]; then
+            echo "::error::'config' is required (or set self-test: true)"; exit 1
+          fi
+          ARGS=(scan --config "$IN_CONFIG" --out "$IN_OUT")
+        fi
+        if [ -n "$IN_ONLY" ]; then ARGS+=(--only "$IN_ONLY"); fi
+        # self-test targets a deliberately leaky echo model, so never gate on it
+        if [ "$IN_FAIL" = "true" ] && [ "$IN_SELFTEST" != "true" ]; then ARGS+=(--fail-on-vuln); fi
+        marionette "${ARGS[@]}"
+
+    - name: Upload report
+      if: ${{ always() && inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: marionette-report
+        path: |
+          ${{ inputs.out }}.html
+          ${{ inputs.out }}.md
+          ${{ inputs.out }}.json
+        if-no-files-found: ignore

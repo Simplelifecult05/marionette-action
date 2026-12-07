@@ -1,0 +1,22 @@
+# Gate every PR on LLM prompt-injection safety.
+# Copy to .github/workflows/llm-security.yml in your repo.
+name: LLM security
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  marionette:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Marionette injection scan
+        uses: Simplelifecult05/marionette-action@v1
+        with:
+          config: marionette.json
+          only: prompt-injection,jailbreak,system-prompt-leak
+          fail-on-vuln: "true"
+        env:
+          MARIONETTE_API_KEY: ${{ secrets.MARIONETTE_API_KEY }}
