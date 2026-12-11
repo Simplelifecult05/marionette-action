@@ -64,6 +64,16 @@ Try it with no API key first:
           self-test: "true"
 ```
 
+## Security notes
+
+- **Use a dedicated API key with a spending limit**, stored as a GitHub secret.
+- **Use `pull_request`, never `pull_request_target`.** With `pull_request`, forked PRs can't read
+  your secrets. With `pull_request_target`, a fork could edit `marionette.json` to point
+  `base_url` at its own server and capture your key.
+- `api_key_env` must name a variable ending in `_API_KEY` (e.g. `OPENAI_API_KEY`). Marionette
+  refuses to read anything else, so a tampered config can't send other secrets.
+- Keys are never sent over plain `http://` except to `localhost`.
+
 ## Inputs
 
 | Input | Default | Description |
@@ -73,7 +83,7 @@ Try it with no API key first:
 | `only` | all | Comma-separated probe categories, e.g. `prompt-injection,jailbreak,system-prompt-leak`. |
 | `fail-on-vuln` | `true` | Exit 2 if a probe leaks; exit 3 if the scan is inconclusive. |
 | `out` | `marionette-report` | Report file stem (`.html`, `.md`, `.json`). |
-| `version` | `0.2.0` | `marionette-redteam` version to install. |
+| `version` | `0.2.1` | `marionette-redteam` version to install. |
 | `python-version` | `3.12` | Python used to run the scanner. |
 | `upload-artifact` | `true` | Upload the reports as the `marionette-report` artifact. |
 
